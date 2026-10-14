@@ -4,15 +4,18 @@
 #include "../libc/string.h"
 #include "../libc/mem.h"
 #include <stdint.h>
+#include "file_sys.h"
 
 #define NUM_COMMANDS (sizeof(command_table) / sizeof(shell_command_t))
 
 typedef void (*command_func_t)(char *args);
 
+
 typedef struct {
     char name[16];
     command_func_t handler;
 } shell_command_t;
+
 
 void cmd_end(char *args) {
     kprint("Stopping the CPU. Bye!\n");
@@ -48,27 +51,41 @@ shell_command_t command_table[] = {
     {"PAGE", cmd_page},
     {"REGS", cmd_regs},
     {"STACK", cmd_stack},
-    {"STEP", cmd_step}
+    {"STEP", cmd_step},
+    {"LS", cmd_ls},
+    {"MKDIR", cmd_mkdir},
+    {"CD", cmd_cd},
+    {"MKFILE", cmd_mkfile}
 };
 
+
 void user_input(char *input) {
+    char cmd[16];
+    char args[128];
+
+    split_args(input, cmd, args);
+
     for (int i = 0; i < NUM_COMMANDS; i++) {
-        if (strcmp(input, command_table[i].name) == 0) {
-            command_table[i].handler("");
-            kprint("> ");
+        if (strcmp(cmd, command_table[i].name) == 0) {
+            command_table[i].handler(args);
+
+            kprint(current_dir->name);
+            kprint(" > ");
             return;
         }
     }
 
-    kprint("Comando nao reconhecido: ");
-    kprint(input);
-    kprint("\n> ");
+    kprint("Command not found.\n");
+    kprint(current_dir->name);
+    kprint(" > ");
 }
+
 
 void kernel_main() {
     isr_install();
     irq_install();
+    fs_init();
 
-    kprint("\n> ");
+    kprint("\n~$ ");
 
 }

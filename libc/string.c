@@ -68,3 +68,28 @@ int strcmp(char s1[], char s2[]) {
     }
     return s1[i] - s2[i];
 }
+
+void strcpy(char *dest, const char *src) {
+    int i = 0;
+    while (src[i] != '\0') {
+        dest[i] = src[i];
+        i++;
+    }
+    dest[i] = '\0';
+}
+
+void split_args(char *input, char *arg1, char *arg2) {
+    int i = 0, j = 0;
+    while (input[i] != ' ' && input[i] != '\0') {
+        arg1[j++] = input[i++];
+    }
+    arg1[j] = '\0';
+
+    if (input[i] == ' ') i++;
+
+    j = 0;
+    while (input[i] != '\0') {
+        arg2[j++] = input[i++];
+    }
+    arg2[j] = '\0';
+}

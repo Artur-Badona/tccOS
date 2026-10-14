@@ -8,5 +8,7 @@ int strlen(char s[]);
 void backspace(char s[]);
 void append(char s[], char n);
 int strcmp(char s1[], char s2[]);
+void strcpy(char *dest, const char *src);
+void split_args(char *input, char *arg1, char *arg2);
 
 #endif
