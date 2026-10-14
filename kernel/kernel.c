@@ -5,35 +5,70 @@
 #include "../libc/mem.h"
 #include <stdint.h>
 
+#define NUM_COMMANDS (sizeof(command_table) / sizeof(shell_command_t))
+
+typedef void (*command_func_t)(char *args);
+
+typedef struct {
+    char name[16];
+    command_func_t handler;
+} shell_command_t;
+
+void cmd_end(char *args) {
+    kprint("Stopping the CPU. Bye!\n");
+    asm volatile("hlt");
+}
+
+void cmd_page(char *args) {
+    uint32_t phys_addr;
+    uint32_t page = kmalloc(1000, 1, &phys_addr);
+    char page_str[16] = "";
+    hex_to_ascii(page, page_str);
+    char phys_str[16] = "";
+    hex_to_ascii(phys_addr, phys_str);
+
+    kprint("Page: "); kprint(page_str);
+    kprint(", physical address: "); kprint(phys_str); kprint("\n");
+}
+
+void cmd_regs(char *args) {
+    kprint("Executando monitoramento de registradores...\n");
+}
+
+void cmd_stack(char *args) {
+    kprint("Mapeando a pilha de execucao...\n");
+}
+
+void cmd_step(char *args) {
+    kprint("Ativando Trap Flag para execucao passo a passo...\n");
+}
+
+shell_command_t command_table[] = {
+    {"END", cmd_end},
+    {"PAGE", cmd_page},
+    {"REGS", cmd_regs},
+    {"STACK", cmd_stack},
+    {"STEP", cmd_step}
+};
+
+void user_input(char *input) {
+    for (int i = 0; i < NUM_COMMANDS; i++) {
+        if (strcmp(input, command_table[i].name) == 0) {
+            command_table[i].handler("");
+            kprint("> ");
+            return;
+        }
+    }
+
+    kprint("Comando nao reconhecido: ");
+    kprint(input);
+    kprint("\n> ");
+}
+
 void kernel_main() {
     isr_install();
     irq_install();
 
-    asm("int $2");
-    asm("int $3");
-
-    kprint("Type something, it will go through the kernel\n"
-        "Type END to halt the CPU or PAGE to request a kmalloc()\n> ");
-}
-
-void user_input(char *input) {
-    if (strcmp(input, "END") == 0) {
-        kprint("Stopping the CPU. Bye!\n");
-        asm volatile("hlt");
-    } else if (strcmp(input, "PAGE") == 0) {
-        uint32_t phys_addr;
-        uint32_t page = kmalloc(1000, 1, &phys_addr);
-        char page_str[16] = "";
-        hex_to_ascii(page, page_str);
-        char phys_str[16] = "";
-        hex_to_ascii(phys_addr, phys_str);
-        kprint("Page: ");
-        kprint(page_str);
-        kprint(", physical address: ");
-        kprint(phys_str);
-        kprint("\n");
-    }
-    kprint("You said: ");
-    kprint(input);
     kprint("\n> ");
+
 }
