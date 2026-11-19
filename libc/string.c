@@ -16,6 +16,7 @@ void int_to_ascii(int n, char str[]) {
 }
 
 void hex_to_ascii(int n, char str[]) {
+    str[0] = '\0';
     append(str, '0');
     append(str, 'x');
     char zeros = 0;
@@ -26,7 +27,7 @@ void hex_to_ascii(int n, char str[]) {
         tmp = (n >> i) & 0xF;
         if (tmp == 0 && zeros == 0) continue;
         zeros = 1;
-        if (tmp > 0xA) append(str, tmp - 0xA + 'a');
+        if (tmp >= 0xA) append(str, tmp - 0xA + 'a');
         else append(str, tmp + '0');
     }
 
@@ -58,7 +59,9 @@ void append(char s[], char n) {
 
 void backspace(char s[]) {
     int len = strlen(s);
-    s[len-1] = '\0';
+    if (len > 0) {
+        s[len - 1] = '\0';
+    }
 }
 
 int strcmp(char s1[], char s2[]) {
@@ -80,12 +83,15 @@ void strcpy(char *dest, const char *src) {
 
 void split_args(char *input, char *arg1, char *arg2) {
     int i = 0, j = 0;
+
+    while (input[i] == ' ') i++;
+
     while (input[i] != ' ' && input[i] != '\0') {
         arg1[j++] = input[i++];
     }
     arg1[j] = '\0';
 
-    if (input[i] == ' ') i++;
+    while (input[i] == ' ') i++;
 
     j = 0;
     while (input[i] != '\0') {

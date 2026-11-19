@@ -41,7 +41,7 @@ fs_node_t* fs_create_node(char *name, int is_dir, uint32_t size, uint32_t phys_a
 
 void fs_add_child(fs_node_t *parent, fs_node_t *child) {
     if (parent->num_children >= MAX_CHILDREN) {
-        kprint("Error: Directory is full.\n");
+        kprint("Erro: Diretorio cheio.\n");
         return;
     }
     child->parent = parent;
@@ -59,7 +59,6 @@ fs_node_t* fs_find_child(fs_node_t *parent, char *name) {
 
 void cmd_ls(char *args) {
     if (current_dir->num_children == 0) {
-        kprint("Directory is empty.\n");
         return;
     }
     for (int i = 0; i < current_dir->num_children; i++) {
@@ -67,7 +66,7 @@ void cmd_ls(char *args) {
         if (current_dir->children[i]->is_directory) {
             kprint(" (DIR)\n");
         } else {
-            kprint(" (FILE - ");
+            kprint(" (ARQ - ");
             char size_str[16];
             int_to_ascii(current_dir->children[i]->size, size_str);
             kprint(size_str);
@@ -78,22 +77,22 @@ void cmd_ls(char *args) {
 
 void cmd_mkdir(char *args) {
     if (args[0] == '\0') {
-        kprint("Usage: mkdir [name]\n");
+        kprint("Uso: MKDIR [nome]\n");
         return;
     }
     if (fs_find_child(current_dir, args) != 0) {
-        kprint("Error: Name already exists.\n");
+        kprint("Erro: Nome ja existe no diretorio.\n");
         return;
     }
 
     fs_node_t *new_dir = fs_create_node(args, 1, 0, 0);
     fs_add_child(current_dir, new_dir);
-    kprint("Directory created.\n");
+    kprint("Diretorio criado.\n");
 }
 
 void cmd_cd(char *args) {
     if (args[0] == '\0') {
-        kprint("Usage: cd [name]\n");
+        kprint("Uso: CD [nome]\n");
         return;
     }
     if (strcmp(args, "..") == 0) {
@@ -103,42 +102,84 @@ void cmd_cd(char *args) {
 
     fs_node_t *target = fs_find_child(current_dir, args);
     if (target == 0) {
-        kprint("Directory not found.\n");
+        kprint("Diretorio nao encontrado.\n");
     } else if (target->is_directory == 0) {
-        kprint("Error: Target is a file, not a directory.\n");
+        kprint("Erro: Alvo e um arquivo, nao um diretorio.\n");
     } else {
         current_dir = target;
     }
 }
 
 void cmd_mkfile(char *args) {
-    char name[32];
+    if (args[0] == '\0') {
+        kprint("Uso: MKFILE [nome]\n");
+        return;
+    }
+    if (fs_find_child(current_dir, args) != 0) {
+        kprint("Erro: Nome ja existe no diretorio.\n");
+        return;
+    }
+
+    uint32_t phys_addr = 0;
+    if (DEFAULT_FILE_SIZE > 0) {
+        kmalloc(DEFAULT_FILE_SIZE, 0, &phys_addr);
+    }
+
+    fs_node_t *new_file = fs_create_node(args, 0, DEFAULT_FILE_SIZE, phys_addr);
+    fs_add_child(current_dir, new_file);
+
+    kprint("Arquivo criado (");
+    char size_str[16];
+    int_to_ascii(DEFAULT_FILE_SIZE, size_str);
+    kprint(size_str);
+    kprint(" bytes) em ");
+    char hex_str[16];
+    hex_to_ascii(phys_addr, hex_str);
+    kprint(hex_str);
+    kprint("\n");
+}
+
+void cmd_resize(char *args) {
+    char name[MAX_NAME_LEN];
     char size_str[16];
 
     split_args(args, name, size_str);
 
-    if (name[0] == '\0' || size_str[0] == '\0') {
-        kprint("Usage: mkfile [name] [size_in_bytes]\n");
-        return;
-    }
-    if (fs_find_child(current_dir, name) != 0) {
-        kprint("Error: Name already exists.\n");
+    if (name[0] == '\0') {
+        kprint("Uso: RESIZE [nome] [novo tamanho]\n");
         return;
     }
 
-    int size = str_to_int(size_str);
-    uint32_t phys_addr = 0;
-
-    if (size > 0) {
-        kmalloc(size, 0, &phys_addr);
+    fs_node_t *target = fs_find_child(current_dir, name);
+    if (target == 0) {
+        kprint("Erro: Arquivo nao encontrado no diretorio atual.\n");
+        return;
+    }
+    if (target->is_directory) {
+        kprint("Erro: Alvo e um diretorio.\n");
+        return;
     }
 
-    fs_node_t *new_file = fs_create_node(name, 0, size, phys_addr);
-    fs_add_child(current_dir, new_file);
+    if (size_str[0] == '\0') {
+        kprint("Uso: RESIZE [nome] [novo tamanho]\n");
+        return;
+    }
 
-    kprint("File created at physical address: 0x");
+    int new_size = str_to_int(size_str);
+    uint32_t new_phys_addr = 0;
+
+    if (new_size > 0) {
+        kmalloc(new_size, 0, &new_phys_addr);
+    }
+
+    target->size = new_size;
+    target->physical_addr = new_phys_addr;
+
+    kprint("Tamanho alterado para ");
+    kprint(size_str);
+    kprint(" bytes. Novo endereco fisico: ");
     char hex_str[16];
-    hex_to_ascii(phys_addr, hex_str);
+    hex_to_ascii(new_phys_addr, hex_str);
     kprint(hex_str);
     kprint("\n");
 }

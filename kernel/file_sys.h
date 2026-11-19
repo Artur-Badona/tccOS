@@ -5,6 +5,7 @@
 
 #define MAX_CHILDREN 10
 #define MAX_NAME_LEN 32
+#define DEFAULT_FILE_SIZE 64
 
 typedef struct fs_node {
     char name[MAX_NAME_LEN];
@@ -30,5 +31,6 @@ void cmd_ls(char *args);
 void cmd_mkdir(char *args);
 void cmd_cd(char *args);
 void cmd_mkfile(char *args);
+void cmd_resize(char *args);
 
 #endif
