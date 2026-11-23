@@ -56,7 +56,8 @@ shell_command_t command_table[] = {
     {"MKDIR", cmd_mkdir},
     {"CD", cmd_cd},
     {"MKFILE", cmd_mkfile},
-    {"RESIZE", cmd_resize}
+    {"RESIZE", cmd_resize},
+    {"RM", cmd_rm}
 };
 
 

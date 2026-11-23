@@ -183,3 +183,54 @@ void cmd_resize(char *args) {
     kprint(hex_str);
     kprint("\n");
 }
+
+void fs_delete_recursive(fs_node_t *node) {
+    if (node == 0) return;
+
+    for (int i = 0; i < node->num_children; i++) {
+        fs_delete_recursive(node->children[i]);
+        node->children[i] = 0;
+    }
+
+    node->num_children = 0;
+    node->parent = 0;
+    node->size = 0;
+    node->physical_addr = 0;
+}
+
+void cmd_rm(char *args) {
+    if (args[0] == '\0') {
+        kprint("Uso: RM [nome]\n");
+        return;
+    }
+
+    int target_index = -1;
+    for (int i = 0; i < current_dir->num_children; i++) {
+        if (strcmp(current_dir->children[i]->name, args) == 0) {
+            target_index = i;
+            break;
+        }
+    }
+
+    if (target_index == -1) {
+        kprint("Erro: Arquivo ou diretorio nao e parte deste diretorio.\n");
+        return;
+    }
+
+    fs_node_t *target = current_dir->children[target_index];
+    int was_dir = target->is_directory;
+
+    fs_delete_recursive(target);
+
+    for (int i = target_index; i < current_dir->num_children - 1; i++) {
+        current_dir->children[i] = current_dir->children[i + 1];
+    }
+    current_dir->children[current_dir->num_children - 1] = 0;
+    current_dir->num_children--;
+
+    if (was_dir) {
+        kprint("Diretorio deletado.\n");
+    } else {
+        kprint("Arquivo deletado.\n");
+    }
+}

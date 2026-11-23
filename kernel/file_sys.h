@@ -32,5 +32,7 @@ void cmd_mkdir(char *args);
 void cmd_cd(char *args);
 void cmd_mkfile(char *args);
 void cmd_resize(char *args);
+void fs_delete_recursive(fs_node_t *node);
+void cmd_rm(char *args);
 
 #endif
