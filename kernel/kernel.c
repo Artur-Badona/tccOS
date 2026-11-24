@@ -5,6 +5,7 @@
 #include "../libc/mem.h"
 #include <stdint.h>
 #include "file_sys.h"
+#include "monitor.h"
 
 #define NUM_COMMANDS (sizeof(command_table) / sizeof(shell_command_t))
 
@@ -35,7 +36,7 @@ void cmd_page(char *args) {
 }
 
 void cmd_regs(char *args) {
-    kprint("Executando monitoramento de registradores...\n");
+    reg_monitor_toggle();
 }
 
 void cmd_stack(char *args) {
@@ -44,6 +45,29 @@ void cmd_stack(char *args) {
 
 void cmd_step(char *args) {
     kprint("Ativando Trap Flag para execucao passo a passo...\n");
+}
+
+static uint32_t fib(uint32_t n) {
+    if (n <= 1) return n;
+    return fib(n - 1) + fib(n - 2);
+}
+
+void cmd_fib(char *args) {
+    if (args[0] == '\0') {
+        kprint("Usage: FIB [n] (try 35-38)\n");
+        return;
+    }
+
+    int n = str_to_int(args);
+    kprint("Calculando...\n");
+
+    uint32_t result = fib(n);
+
+    char res_str[16];
+    int_to_ascii(result, res_str);
+    kprint("Resultado: ");
+    kprint(res_str);
+    kprint("\n");
 }
 
 shell_command_t command_table[] = {
@@ -57,7 +81,8 @@ shell_command_t command_table[] = {
     {"CD", cmd_cd},
     {"MKFILE", cmd_mkfile},
     {"RESIZE", cmd_resize},
-    {"RM", cmd_rm}
+    {"RM", cmd_rm},
+    {"FIB", cmd_fib}
 };
 
 
@@ -77,17 +102,27 @@ void user_input(char *input) {
         }
     }
 
-    kprint("Command not found.\n");
+    kprint("Comando nao encontrado.\n");
     kprint(current_dir->name);
     kprint(" > ");
 }
 
+
+volatile int command_ready = 0;
+char cmd_buffer[256];
 
 void kernel_main() {
     isr_install();
     irq_install();
     fs_init();
 
-    kprint("\n~$ ");
+    kprint("\n/ > ");
 
+    while (1) {
+        if (command_ready) {
+            user_input(cmd_buffer);
+            command_ready = 0;
+        }
+        asm volatile("hlt");
+    }
 }

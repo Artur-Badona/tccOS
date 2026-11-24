@@ -62,6 +62,9 @@ static const char abnt2_upper[SC_MAX + 1] = {
     [0x7E] = ','
 };
 
+extern volatile int command_ready;
+extern char cmd_buffer[256];
+
 static void keyboard_callback(registers_t *regs) {
     uint8_t scancode = port_byte_in(0x60);
 
@@ -74,9 +77,10 @@ static void keyboard_callback(registers_t *regs) {
         return;
     }
 
+    if (command_ready) return;
+
     if (scancode > SC_MAX) return;
 
-    // 2. Handle control keys
     if (scancode == BACKSPACE) {
         if (key_buffer[0] != '\0') {
             backspace(key_buffer);
@@ -84,8 +88,9 @@ static void keyboard_callback(registers_t *regs) {
         }
     } else if (scancode == ENTER) {
         kprint("\n");
-        user_input(key_buffer);
+        strcpy(cmd_buffer, key_buffer);
         key_buffer[0] = '\0';
+        command_ready = 1;
     } else {
         char letter = shift_pressed ? abnt2_upper[scancode] : abnt2_lower[scancode];
         if (letter == 0) return;

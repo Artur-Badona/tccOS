@@ -3,6 +3,8 @@
 #include "../libc/mem.h"
 #include <stdint.h>
 
+static int top_margin = 0;
+
 int get_cursor_offset();
 void set_cursor_offset(int offset);
 int print_char(char c, int col, int row, char attr);
@@ -67,7 +69,7 @@ int print_char(char c, int col, int row, char attr) {
 
     if (offset >= MAX_ROWS * MAX_COLS * 2) {
         int i;
-        for (i = 1; i < MAX_ROWS; i++)
+        for (i = top_margin + 1; i < MAX_ROWS; i++)
             memory_copy((uint8_t*)(get_offset(0, i) + VIDEO_ADDRESS),
                         (uint8_t*)(get_offset(0, i-1) + VIDEO_ADDRESS),
                         MAX_COLS * 2);
@@ -99,15 +101,39 @@ void set_cursor_offset(int offset) {
 }
 
 void clear_screen() {
-    int screen_size = MAX_COLS * MAX_ROWS;
-    int i;
-    uint8_t *screen = (uint8_t*) VIDEO_ADDRESS;
+    clear_rows(top_margin, MAX_ROWS - 1, WHITE_ON_BLACK);
+    set_cursor_offset(get_offset(0, top_margin));
+}
 
-    for (i = 0; i < screen_size; i++) {
-        screen[i*2] = ' ';
-        screen[i*2+1] = WHITE_ON_BLACK;
+void set_top_margin(int rows) {
+    top_margin = rows;
+    int offset = get_cursor_offset();
+    if (get_offset_row(offset) < top_margin) {
+        set_cursor_offset(get_offset(0, top_margin));
     }
-    set_cursor_offset(get_offset(0, 0));
+}
+
+void kprint_raw_at(char *message, int col, int row, char attr) {
+    unsigned char *vidmem = (unsigned char *) VIDEO_ADDRESS;
+    int offset = get_offset(col, row);
+    int i = 0;
+    while (message[i] != '\0' && col + i < MAX_COLS) {
+        vidmem[offset] = message[i];
+        vidmem[offset + 1] = attr;
+        offset += 2;
+        i++;
+    }
+}
+
+void clear_rows(int start_row, int end_row, char attr) {
+    unsigned char *vidmem = (unsigned char *) VIDEO_ADDRESS;
+    for (int r = start_row; r <= end_row && r < MAX_ROWS; r++) {
+        for (int c = 0; c < MAX_COLS; c++) {
+            int offset = get_offset(c, r);
+            vidmem[offset] = ' ';
+            vidmem[offset + 1] = attr;
+        }
+    }
 }
 
 

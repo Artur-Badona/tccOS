@@ -6,14 +6,6 @@
 fs_node_t root_dir;
 fs_node_t *current_dir;
 
-int str_to_int(char *str) {
-    int res = 0;
-    for (int i = 0; str[i] != '\0' && str[i] >= '0' && str[i] <= '9'; ++i) {
-        res = res * 10 + str[i] - '0';
-    }
-    return res;
-}
-
 void fs_init() {
     strcpy(root_dir.name, "/");
     root_dir.is_directory = 1;

@@ -99,3 +99,11 @@ void split_args(char *input, char *arg1, char *arg2) {
     }
     arg2[j] = '\0';
 }
+
+int str_to_int(char *str) {
+    int res = 0;
+    for (int i = 0; str[i] != '\0' && str[i] >= '0' && str[i] <= '9'; ++i) {
+        res = res * 10 + str[i] - '0';
+    }
+    return res;
+}
