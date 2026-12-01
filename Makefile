@@ -30,7 +30,7 @@ kernel.bin: kernel/kernel_entry.o ${OBJ}
 	nasm $< -f bin -I 'boot/' -o $@
 
 run: os-image
-	qemu-system-i386 -drive format=raw,file=os-image
+	qemu-system-i386 -nic none -drive format=raw,file=os-image
 
 
 clean:

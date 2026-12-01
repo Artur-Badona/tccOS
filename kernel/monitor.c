@@ -1,4 +1,5 @@
 #include "monitor.h"
+#include "stepper.h"
 #include "../drivers/screen.h"
 #include <stdint.h>
 
@@ -22,17 +23,18 @@ static void draw_reg(char *label, uint32_t val, int col, int row) {
     kprint_raw_at(hex_buf, col + 4, row, WHITE_ON_BLUE);
 }
 
+int reg_monitor_is_enabled() {
+    return monitor_enabled;
+}
+
 void reg_monitor_toggle() {
     monitor_enabled = !monitor_enabled;
+    step_sync_ui();
 
     if (monitor_enabled) {
-        set_top_margin(MONITOR_ROWS);
-        clear_rows(0, MONITOR_ROWS - 1, WHITE_ON_BLUE);
-        kprint("Monitor de registradores: ligado.\n");
+        kprint("Register monitor ON.\n");
     } else {
-        set_top_margin(0);
-        clear_rows(0, MONITOR_ROWS - 1, WHITE_ON_BLACK);
-        kprint("Monitor de registradores: desligado.\n");
+        kprint("Register monitor OFF.\n");
     }
 }
 

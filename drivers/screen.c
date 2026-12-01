@@ -1,6 +1,7 @@
 #include "screen.h"
 #include "../cpu/ports.h"
 #include "../libc/mem.h"
+#include "../kernel/stepper.h"
 #include <stdint.h>
 
 static int top_margin = 0;
@@ -13,6 +14,7 @@ int get_offset_row(int offset);
 int get_offset_col(int offset);
 
 void kprint_at(char *message, int col, int row) {
+    step_pause();
     int offset;
     if (col >= 0 && row >= 0)
         offset = get_offset(col, row);
@@ -28,6 +30,7 @@ void kprint_at(char *message, int col, int row) {
         row = get_offset_row(offset);
         col = get_offset_col(offset);
     }
+    step_resume();
 }
 
 void kprint(char *message) {
@@ -101,8 +104,10 @@ void set_cursor_offset(int offset) {
 }
 
 void clear_screen() {
+    step_pause();
     clear_rows(top_margin, MAX_ROWS - 1, WHITE_ON_BLACK);
     set_cursor_offset(get_offset(0, top_margin));
+    step_resume();
 }
 
 void set_top_margin(int rows) {
